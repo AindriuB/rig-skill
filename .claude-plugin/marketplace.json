@@ -1,6 +1,6 @@
 {
   "name": "rig-skill",
-  "description": "The rig skill for Claude Code",
+  "description": "The rig skill for Claude Code and Codex",
   "owner": { "name": "AindriuB", "url": "https://github.com/AindriuB" },
   "plugins": [
     { "name": "rig", "source": "./", "description": "Install, configure, operate and upgrade rig and its ecosystem" }

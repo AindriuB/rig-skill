@@ -1,6 +1,6 @@
 {
   "name": "rig",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A skill that installs, configures, operates and upgrades rig and its ecosystem: workflows, gates, rig-hq event flow and release tracking",
   "author": { "name": "AindriuB", "url": "https://github.com/AindriuB" },
   "license": "Apache-2.0",

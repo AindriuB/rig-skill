@@ -31,6 +31,9 @@ Script and reference paths below are relative to this file's directory.
 | Send events to rig-hq, run the server or dashboard | `references/hq.md` |
 | What's new, update binaries, modernise a workflow | `references/upgrade.md` |
 
+In Codex, rig's writes fail with "read-only file system" until its sandbox allows
+them. Read `references/codex.md` when that happens, or before setting rig up there.
+
 ## Spend few tokens
 
 rig's docs run to about 290 KB. These get the same answers for far less:

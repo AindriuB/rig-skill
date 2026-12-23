@@ -1,0 +1,4 @@
+interface:
+  display_name: "rig"
+  short_description: "Install, configure, run and upgrade rig, its workflows and rig-hq"
+  default_prompt: "Use $rig to show how rig is set up in this repository and what needs attention."
