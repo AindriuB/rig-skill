@@ -1,0 +1,39 @@
+#!/bin/sh
+# git pre-push hook: an agent may push only a task branch, and only when rig holds
+# its task verified, or further on, at exactly the commit being pushed. rig's gates
+# guard task states; this stops a branch, and so a pull request, that went around
+# them, and keeps agents from pushing main.
+#
+# Edit these to match the workflow.
+prefix=refs/heads/task/
+states="verified pr_open ready"
+other=refuse    # an agent pushing any other branch: "refuse" or "allow"
+who=agents      # "agents": people push freely. "everyone": task branches need a
+                # verified task whoever pushes them.
+
+# An agent's shell is one that has CLAUDECODE (Claude Code sets it), CODEX_THREAD_ID
+# (Codex sets it) or RIG_ACTOR (set it yourself for any other agent).
+agent=$CLAUDECODE$CODEX_THREAD_ID$RIG_ACTOR
+[ -n "$agent" ] || [ "$who" = everyone ] || exit 0
+
+bad=0
+while read -r _ sha ref _; do
+  case $ref in refs/heads/*) ;; *) continue ;; esac    # tags and the like
+  slug=${ref#"$prefix"}
+  if [ "$slug" = "$ref" ]; then                        # not a task branch
+    [ -n "$agent" ] && [ "$other" = refuse ] || continue
+    bad=1; echo "refused: agents push only ${prefix#refs/heads/} branches here, not ${ref#refs/heads/}." >&2
+    continue
+  fi
+  case $sha in *[!0]*) ;; *) continue ;; esac          # deleting a task branch
+  command -v rig >/dev/null || { bad=1
+    echo "refused: rig is not on PATH, so '$slug' cannot be checked." >&2; continue; }
+  ok=
+  if [ "$(git rev-parse -q --verify "$prefix$slug")" = "$sha" ]; then
+    for s in $states; do rig task is "$slug" "$s" >/dev/null 2>&1 && ok=1 && break; done
+  fi
+  [ -n "$ok" ] || { bad=1
+    echo "refused: rig does not hold '$slug' in: $states, at $(printf %.8s "$sha")." >&2
+    echo "Record passing results for this commit and move the task first: rig next" >&2; }
+done
+exit $bad

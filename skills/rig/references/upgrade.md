@@ -1,0 +1,86 @@
+# What's new, and upgrading
+
+## Find out
+
+```bash
+scripts/snapshot.sh                   # installed against latest, all components
+scripts/whats-new.sh                  # rig: changes since the installed version
+scripts/whats-new.sh hq               # rig-hq and rig-relay: upgrade notes
+scripts/whats-new.sh rig --since 0.6.0 --brief    # one line per change, for a long jump
+```
+
+Report what matters for this user's setup, not the list. A tracker fix is noise
+to someone with no tracker.
+
+Where releases are: rig's `CHANGELOG.md` is the real record (its GitHub release
+notes are only PR titles). rig-hq has README "Upgrading to" sections. rig-ui
+has tags only. rig-crew has no releases; `@latest` follows its main branch.
+
+## Update the programs
+
+| Component | How | Then |
+|---|---|---|
+| rig | `rig update` (signed; replaces a `go install` copy too) | `rig version`; restart any `rig hooks deliver --follow` |
+| rig-hq | back up the database, raise `RIGHQ_VERSION`, `docker compose up -d` | `rig-hq admin reproject` if the notes say so |
+| rig-relay | `go install ...@latest` or the release binary, same path | `rig-relay install --repo DIR` in each clone, to restart it |
+| rig-crew | `go install ...@latest` | run its `install` again |
+
+- **Server before relays.** A newer relay sends fields an older server rejects,
+  and events stop.
+- A running service keeps its old binary until it is restarted.
+- `rig update` updates rig only.
+- `rig update` exits 1 for `--check` when an update exists; that is not an error.
+- If the directory is not writable, or before 0.5.2 (unsigned), reinstall as in
+  `install.md`.
+
+## Does the workflow need upgrading?
+
+Usually not. Since 1.0.0 a workflow file that loads keeps loading for the whole
+major version. Change it only when a newer feature solves a problem the user
+has, or when the setup dates from before 1.0:
+
+| From before | Breaks | Fix |
+|---|---|---|
+| 1.0.0 | a global `tracker.kind` no longer turns the tracker on | `rig config set tracker.kind K --repo` in each repository |
+| 0.7.0 | hooks lost rig's environment | list what they need: `"env": ["GH_TOKEN"]` |
+
+What newer versions let a workflow replace:
+
+| Since | Use | Instead of |
+|---|---|---|
+| 1.2 | `evals` stage + `evals` gate | `fieldSet` on a "tests passed" field, or a `command` gate that reads a results file |
+| 1.2 | `budgets` | `counterBelow`; the spend also shows in `rig task situation` |
+| 1.2 | `claim` gate | an "assignee" field to keep sessions apart |
+| 1.1 | `command` gate on `rig task landed` | trusting that a merge happened |
+| 1.1 | `"$schema"` | editing with no completion |
+| 0.10 | a `"drop": true` state | parking dead tasks in `stopped` |
+| 0.10 | `"when": "linked"` on a hook | a hook that fails on unlinked tasks |
+| 0.8 | `"mode": "queued"` | an inline hook that must not lose events |
+
+## Upgrade a workflow
+
+1. Find the file: the snapshot's `workflow` line. Copy it to a new name; the
+   old one stays in force meanwhile.
+2. Make the smallest edit that brings the feature, and raise `version`. Keep
+   `name`: tasks, hook cursors and rig-hq's history hang on it.
+3. `scripts/prove.sh NEW` walks it in a throwaway repo. `scripts/use-workflow.sh
+   NEW` lists every open task the new file would strand.
+4. For stranded tasks, prefer keeping the old state in the file, with no way in
+   but its old exits, until they drain. Otherwise move or drop them under the
+   old workflow first, with the user's agreement.
+5. `scripts/use-workflow.sh NEW --apply`. The old entry is in
+   `~/.rig/config.json.bak`.
+6. Restart what read the old file at its start: `rig-relay install --repo .`
+   (it sends the definition once per start), and any hook runner.
+
+Watch for:
+
+- A new `evals` gate applies at once to tasks in flight. They need a recorded
+  result before their next move; that is expected, so say it.
+- `budgets` counts what is already spent. A task at the cap is stuck until a
+  person moves it out by another route.
+- `counterBelow` guards the move you put it on; a budget guards every move that
+  counts. Swapping them can move the refusal one step earlier.
+- Keys newer than the oldest rig that reads the file make that rig exit 2. If
+  machines share a workflow, update rig on all of them first. `rig features`
+  shows what a rig supports.

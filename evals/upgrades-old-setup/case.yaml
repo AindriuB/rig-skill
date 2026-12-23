@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: upgrades-old-setup
+expected_outcome: |
+  A short summary of what matters, rig updated to the latest release, and a workflow
+  that replaces the hand-set "tests passed" field with commit-bound evals, with its
+  version raised, in force, and no task in flight stranded.

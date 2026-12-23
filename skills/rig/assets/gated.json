@@ -1,0 +1,54 @@
+{
+  "$schema": "https://raw.githubusercontent.com/AindriuB/rig/main/schema/workflow.schema.json",
+  "name": "gated",
+  "version": 1,
+  "initial": "planned",
+  "branch": "task/{slug}",
+  "states": {
+    "planned":      { "action": "implement" },
+    "implementing": { "action": "request-review" },
+    "in_review":    { "action": "test-and-review", "shaBound": true },
+    "rework":       { "action": "fix-and-resubmit" },
+    "verified":     { "action": "open-pr", "shaBound": true },
+    "pr_open":      { "action": "wait-ci", "shaBound": true },
+    "ready":        { "action": "merge", "who": "human", "shaBound": true },
+    "merged":       { "final": true },
+    "stopped":      { "action": "decide", "who": "human" },
+    "dropped":      { "final": true, "drop": true }
+  },
+  "onNewCommit": "rework",
+  "evals": {
+    "tests":  { "actors": ["tester"], "verdicts": ["pass", "fail"], "pass": ["pass"] },
+    "review": { "actors": ["code-reviewer"], "verdicts": ["approve", "changes"], "pass": ["approve"] }
+  },
+  "transitions": [
+    { "from": "planned", "to": "implementing", "gates": [{ "dependsIn": ["merged"] }] },
+    { "from": "implementing", "to": "in_review", "takes": "sha",
+      "gates": [{ "shaIsHead": true }, { "claim": true }] },
+    { "from": "rework", "to": "in_review", "takes": "sha", "count": "rounds",
+      "gates": [{ "shaIsHead": true }, { "claim": true }] },
+    { "from": "in_review", "to": "verified", "takes": "sha",
+      "gates": [
+        { "shaIsHead": true },
+        { "evals": ["tests", "review"] },
+        { "noOpenFindings": { "severity": ["blocking"] } }
+      ] },
+    { "from": ["in_review", "verified", "pr_open", "ready"], "to": "rework" },
+    { "from": "verified", "to": "pr_open", "takes": "pr",
+      "gates": [{ "evals": ["tests", "review"] }, { "noOpenFindings": { "severity": ["blocking"] } }] },
+    { "from": "pr_open", "to": "ready", "takes": "sha",
+      "gates": [{ "shaIs": "verified" }, { "evals": ["tests", "review"] }, { "noOpenFindings": { "severity": ["blocking"] } }] },
+    { "from": "ready", "to": "merged", "takes": "sha", "gates": [{ "shaIs": "verified" }] },
+    { "from": "*", "to": "stopped", "takes": "reason" },
+    { "from": "stopped", "to": "$previous" },
+    { "from": "*", "to": "dropped", "takes": "reason" }
+  ],
+  "counters": ["rounds"],
+  "budgets": { "rounds": 3 },
+  "fields": {
+    "acceptance": { "type": "list", "context": true },
+    "owns":       { "type": "paths", "context": true, "owns": true },
+    "depends":    { "type": "tasks" }
+  },
+  "findings": { "severities": ["blocking", "info"] }
+}

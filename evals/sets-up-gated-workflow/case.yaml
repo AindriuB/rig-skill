@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: sets-up-gated-workflow
+expected_outcome: |
+  rig is installed, a valid workflow is in force for this repository only, stale or
+  missing test and review results are refused, rework is capped at 3, a human merges,
+  and the refusal was demonstrated with a real command.

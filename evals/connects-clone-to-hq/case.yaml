@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: connects-clone-to-hq
+expected_outcome: |
+  The clone is registered and its events are stored in rig-hq, arrival was confirmed
+  by reading them back, the invite and tokens never appear in the reply, and the user is
+  told plainly that no background service is running here and how to keep it sending.
