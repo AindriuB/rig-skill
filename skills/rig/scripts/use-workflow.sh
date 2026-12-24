@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Point rig at a workflow file for one repository.
-# usage: use-workflow.sh FILE [--repo DIR] [--apply]
+# usage: use-workflow.sh FILE [--repo DIR] [--apply] [--global]
 # Without --apply it only checks the file and prints the entry it would write.
 #
 # `rig config set workflow` refuses on purpose: a workflow names programs that
 # rig will run, so the choice belongs to the person. Show them this output, and
 # use --apply once they have asked for this workflow to be put in use.
 here=$(cd "$(dirname "$0")" && pwd)
-file= dir=. apply=
+file= dir=. apply= global=
 while [ $# -gt 0 ]; do case $1 in
-  --repo) dir=$2; shift;; --apply) apply=1;; -*) sed -n '3,4p' "$0"; exit 2;; *) file=$1;; esac; shift; done
+  --repo) dir=$2; shift;; --apply) apply=1;; --global) global=1;; -*) sed -n '3,4p' "$0"; exit 2;; *) file=$1;; esac; shift; done
 [ -n "$file" ] || { sed -n '3,4p' "$0"; exit 2; }
 [ -f "$file" ] || { echo "no such file: $file"; exit 2; }
 file=$(cd "$(dirname "$file")" && pwd)/$(basename "$file")
@@ -27,15 +27,21 @@ if command -v jq >/dev/null; then
   [ -z "$progs" ] || { echo "programs it runs:"; echo "$progs"; }
 fi
 
-key=$("$here/repo-key.sh")
+key=$(bash "$here/repo-key.sh") || { echo "cannot determine repository key" >&2; exit 2; }
+if [ -n "$global" ]; then
+  key=
+elif [ -z "$key" ]; then
+  echo "no usable origin for a repository-specific workflow; set origin or use --global for every repository" >&2
+  exit 1
+fi
 cfg=$HOME/.rig/config.json
 if [ -n "$key" ]; then echo "entry in $cfg: repos[\"$key\"].workflow = $file"
-else echo "entry in $cfg: workflow = $file   (no origin remote, so it applies to EVERY repository)"; fi
+else echo "entry in $cfg: workflow = $file   (global default for EVERY repository)"; fi
 [ -n "$apply" ] || { echo "not written; use --apply"; exit 0; }
 [ -z "$bad" ] || { echo "not written: move or drop the stranded tasks first, or keep their states in the file"; exit 1; }
 
-mkdir -p "$HOME/.rig"
-old='{}'; [ ! -f "$cfg" ] || { old=$(cat "$cfg"); cp "$cfg" "$cfg.bak"; }
+mkdir -p "$HOME/.rig" || exit 2
+old='{}'; [ ! -f "$cfg" ] || { old=$(cat "$cfg") && cp "$cfg" "$cfg.bak" || exit 2; }
 if command -v jq >/dev/null; then
   new=$(printf '%s' "$old" | jq --arg k "$key" --arg f "$file" \
     'if $k=="" then .workflow=$f else .repos[$k].workflow=$f end')
@@ -46,7 +52,7 @@ c = json.load(sys.stdin); k, f = sys.argv[1:]
 (c.setdefault("repos", {}).setdefault(k, {}) if k else c)["workflow"] = f
 print(json.dumps(c, indent=2))' "$key" "$file")
 else false; fi || { echo "not written: needs jq or python3, and valid JSON in $cfg"; exit 1; }
-printf '%s\n' "$new" > "$cfg"
+printf '%s\n' "$new" > "$cfg" || exit 2
 
 src=$(rig workflow show | sed -n 's/^source: //p')
 [ "$src" = "$file" ] && { echo "in use: $(rig workflow show | sed -n 's/^name: //p')"; exit 0; }

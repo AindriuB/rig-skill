@@ -19,7 +19,8 @@ design advice
    scripts/use-workflow.sh F            # check, and show the entry and programs
    scripts/use-workflow.sh F --apply    # write ~/.rig/config.json, keep a .bak
    ```
-   With no `origin` remote the entry applies to every repository.
+   Without a usable `origin`, the helper refuses a repository-specific setup.
+   Only use `--global` on both commands if the user requested a global default.
 4. Show that it refuses:
    ```bash
    scripts/prove.sh F
@@ -98,14 +99,18 @@ A workflow refuses moves inside rig. An agent that skips rig and runs
 
 - Both assets match `assets/gated.json`. Fill in the test command, and change
   state and actor names if the workflow differs. If the repo already has an
-  `AGENTS.md`, add to it. Leave new files uncommitted and say so: task worktrees
-  won't have them until the user commits.
+  `AGENTS.md`, merge the rules into it. For Claude Code, add a single
+  `@AGENTS.md` import to the root `CLAUDE.md` if needed. Preserve existing
+  instructions in both files. New worktrees only inherit committed files.
 - The hook acts only in an agent's shell (`CLAUDECODE`, `CODEX_THREAD_ID` or
   `RIG_ACTOR` is set), so the user's own pushes are free. `other=allow` lets
   agents push other branches; `who=everyone` binds the user too, which is theirs
   to choose. It can't stop `gh pr create` for a branch that is already pushed.
 - Install it only when the user asked for PRs to be stopped, and tell them where
-  it is. Look for an existing hook first: `git rev-parse --git-path hooks/pre-push`.
+  it is. Check `git config --get core.hooksPath` and
+  `git rev-parse --git-path hooks/pre-push`. Preserve existing hooks. For a new
+  hook, use `install -m 755 "$skill/assets/pre-push" "$hook"` with the resolved
+  destination so Git can run it even after a ZIP import.
 - `rig push` hides the hook's message and prints only "push rejected".
 - rig records what it is told. It catches stale results, not an agent that claims
   a pass; the tests as a required CI check close that.

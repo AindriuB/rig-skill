@@ -1,6 +1,6 @@
 ---
 name: rig
-description: Install, configure, operate and upgrade rig (github.com/AindriuB/rig), the CLI that tracks coding agents' tasks in git and enforces workflow gates, and its ecosystem - rig-hq, rig-relay, rig-ui, rig-crew and the rig-tasks plugin. Use this whenever the user mentions rig in that sense, a rig workflow or workflow.json with states, gates or evals, `rig task`, `rig next`, a "refused by its gates" error, .rig/ or refs/rig, sending rig events to HQ, a rig invite (rhqi_), what's new in rig, or updating rig. Also use it when they want agents stopped from opening a PR or merging until tests or review passed on the current commit in a repo that uses rig, even if they don't name it. Not for the Rust "rig" LLM library, 3D character rigging or PC rigs.
+description: Install, configure, operate and upgrade the AindriuB rig CLI and its companions (rig-hq, rig-relay, rig-ui, rig-crew and rig-tasks). Use for rig task claims, workflow.json gates, evals, findings, refused moves, refs/rig, HQ invites (rhqi_), event sync and release checks. Also use in rig repositories to require tests or review on the current commit before a PR or merge. Excludes the Rust rig library, 3D rigging and PC hardware.
 ---
 
 # rig
@@ -14,12 +14,18 @@ complete; the rest is optional.
 
 ## Start
 
-Script and reference paths below are relative to this file's directory.
+Keep the working directory in the user's target repository. Resolve all
+`scripts/`, `references/` and `assets/` paths in these notes from the directory
+containing this SKILL.md, including when installed in a plugin cache. Run
+helpers with Bash even if the import dropped executable permissions. For example,
+with `skill` set to that absolute directory, run `bash "$skill/scripts/snapshot.sh" --offline`.
+Never point a persistent workflow at a temporary import or plugin cache.
 
-1. Run `scripts/snapshot.sh [repo]`. In about ten lines it shows what is
+1. Run `scripts/snapshot.sh [repo]` for local setup or task questions. Add
+   `--offline` when network access is restricted or unnecessary. It shows what is
    installed, what is out of date, the workflow in effect and where it came
    from, open tasks and the relay's state. It answers most "what is the
-   situation" questions, so run it before any other probing.
+   situation" questions, so start there.
 2. Read the one reference for the job:
 
 | Job | Read |
@@ -31,15 +37,14 @@ Script and reference paths below are relative to this file's directory.
 | Send events to rig-hq, run the server or dashboard | `references/hq.md` |
 | What's new, update binaries, modernise a workflow | `references/upgrade.md` |
 
-In Codex, rig's writes fail with "read-only file system" until its sandbox allows
-them. Read `references/codex.md` when that happens, or before setting rig up there.
+In Codex, read `references/codex.md` before setup or if sandbox permissions
+block a command.
 
 ## Spend few tokens
 
 rig's docs run to about 290 KB. These get the same answers for far less:
 
-- **Scripts:** run them without reading them; the source is longer than the
-  output. All are read-only or work in a throwaway folder, except
+- **Scripts:** All are read-only or work in a throwaway folder, except
   `use-workflow.sh --apply`, which writes `~/.rig/config.json` and keeps a
   `.bak`.
 - **Syntax:** `rig help <group>` (`task`, `workflow`, `eval`, `hooks`, ...) is

@@ -1,0 +1,25 @@
+{
+  "name": "rig",
+  "version": "0.3.0",
+  "description": "A skill that installs, configures, operates and upgrades rig and its ecosystem: workflows, gates, rig-hq event flow and release tracking",
+  "author": {
+    "name": "AindriuB",
+    "url": "https://github.com/AindriuB"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/AindriuB/rig-skill",
+  "skills": "./skills",
+  "interface": {
+    "displayName": "rig",
+    "shortDescription": "Manage rig tasks, workflow gates and rig-hq",
+    "longDescription": "A skill that installs, configures, operates and upgrades rig and its ecosystem: workflows, gates, rig-hq event flow and release tracking",
+    "developerName": "AindriuB",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Show how rig is configured in this repository and what needs attention."
+    ]
+  }
+}

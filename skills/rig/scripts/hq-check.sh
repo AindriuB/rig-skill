@@ -18,7 +18,7 @@ get() {
   jq -r --arg s "$server" '"Authorization: Bearer " + (.[$s] | fromjson | .token // .access)' "$dir/credentials.json" 2>/dev/null |
     curl -sS --max-time 10 -H @- "$server$1" 2>&1
 }
-key=$("$here/repo-key.sh")
+key=$(bash "$here/repo-key.sh") || { echo "cannot determine repository key" >&2; exit 2; }
 me=$(get "/v1/me?repo=$key")
 state=$(printf '%s' "$me" | jq -r '.repo.state // .detail // "unknown"' 2>/dev/null) || { echo "no answer from $server: $me"; exit 2; }
 echo "server $server, repo $key: $state"

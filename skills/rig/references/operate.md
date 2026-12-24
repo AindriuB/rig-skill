@@ -8,10 +8,14 @@
 rig next --json --limit 5             # what is ready, and which gates block each move
 rig task new --slug fix-login --title "Fix login" --field 'owns=src/auth/**'
 rig task start fix-login              # worktree .worktrees/<repo>/<slug> on the task's branch
+# Change to the worktree directory printed by task start.
 rig context fix-login --budget 2000   # a brief capped in tokens
 rig task move fix-login implementing
+# Commit the change in this worktree before requesting review.
 rig task move fix-login in_review --sha "$(git rev-parse HEAD)"
+# Run tests on the clean commit. Only record pass if they passed.
 rig eval add fix-login --stage tests --verdict pass --actor tester --sha "$(git rev-parse HEAD)"
+# A separate reviewer must also record approval on this commit.
 rig task move fix-login verified --sha "$(git rev-parse HEAD)"
 rig push fix-login                    # own branch only; can never force or hit main
 rig pr open --head task/fix-login --title "Fix login"

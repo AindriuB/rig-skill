@@ -23,7 +23,9 @@ command -v rig-crew >/dev/null && component rig-crew rig-crew ""
 
 command -v rig >/dev/null || { row next "rig is not installed: references/install.md"; exit 0; }
 { cd "$dir" && git rev-parse --git-dir; } >/dev/null 2>&1 || { row repo "not a git repository: $dir"; exit 0; }
-row repo "$(git remote get-url origin 2>/dev/null || echo 'no origin remote')"
+# Avoid printing credentials embedded in remote URLs.
+origin=$(git remote get-url origin 2>/dev/null | sed -E 's|^([a-zA-Z0-9+.-]+://)[^/]*@|\1|; s/[?#].*$//')
+row repo "${origin:-no origin remote}"
 rig workflow show 2>&1 | awk '/^name:/{n=$2} /^version:/{v=$2} /^source:/{sub(/^source: /,"");s=$0}
   NR==1{first=$0} END{printf "%-9s %s\n","workflow", n?n" v"v", "s:first}'
 [ -n "$RIG_WORKFLOW" ] && row "" "RIG_WORKFLOW is set in this shell; services will not see it"

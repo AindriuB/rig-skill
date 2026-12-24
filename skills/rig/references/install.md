@@ -51,12 +51,16 @@ gates). If the user wants rules enforced, go on to `workflow.md`.
 
 ## rig-crew
 
+Set `harness` to `codex` or `claude` for the requested host. Check the installed
+version supports it and review the dry run before writing.
+
 ```bash
 rig-crew list
-rig-crew install --role developer --harness claude --workflow solo --project . --dry-run
+rig-crew install --help
+rig-crew install --role developer --harness "$harness" --workflow solo --project . --dry-run
 ```
 
-Drop `--dry-run` to write, or use `--global` in place of `--project`. It sets
+Drop `--dry-run` to write, or use `--global` in place of `--project`. The Claude harness sets
 `RIG_WORKFLOW` in Claude's settings, which overrides a `~/.rig/config.json`
 entry inside Claude sessions, so do not mix the two in one repository. It never
 overwrites a file it did not write; it exits 1 and names the file.

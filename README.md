@@ -17,6 +17,11 @@ With it, your agent can:
 
 ## Install
 
+Choose one installation method per host. Both plugins use the same
+[`skills/rig`](skills/rig) directory. For a standalone import, select that
+whole directory, including its scripts, references, assets and UI metadata.
+The repository root is the plugin package. The rig CLI is installed separately.
+
 ### Claude Code
 
 ```bash
@@ -24,11 +29,11 @@ claude plugin marketplace add AindriuB/rig-skill
 claude plugin install rig@rig-skill
 ```
 
-Or copy the folder:
+Invoke the plugin with `/rig:rig`. For a standalone `/rig` install:
 
 ```bash
 git clone https://github.com/AindriuB/rig-skill
-mkdir -p ~/.claude/skills && cp -R rig-skill/skills/rig ~/.claude/skills/rig
+mkdir -p ~/.claude/skills && cp -R rig-skill/skills/rig ~/.claude/skills/
 ```
 
 ### Codex
@@ -38,20 +43,29 @@ codex plugin marketplace add AindriuB/rig-skill
 codex plugin add rig@rig-skill
 ```
 
-Or copy the folder:
+Invoke the plugin with `$rig:rig`. To import just the skill, ask Codex:
+
+> Use $skill-installer to install skills/rig from AindriuB/rig-skill.
+
+Or copy it manually:
 
 ```bash
 git clone https://github.com/AindriuB/rig-skill
-mkdir -p ~/.agents/skills && cp -R rig-skill/skills/rig ~/.agents/skills/rig
+mkdir -p ~/.agents/skills && cp -R rig-skill/skills/rig ~/.agents/skills/
 ```
 
-Name the skill when you want it: `$rig:rig` for the plugin, `$rig` for the copied
-folder. By default Codex shows the model only a skill's name, so it may not pick
-this one up from a description of the job.
+For a project-only copy use `.agents/skills/` in the target project.
+Start a new session there and try `$rig show the local workflow offline`.
+If the sandbox blocks writes to Git metadata or rig configuration, see
+[Codex permissions](skills/rig/references/codex.md).
 
-Codex's default sandbox makes `.git` read-only, which stops every rig command that
-writes. [references/codex.md](skills/rig/references/codex.md) has a small
-permission profile that fixes it and keeps git hooks and config locked.
+### Using both hosts in one repository
+
+Keep shared workflow instructions in the project's `AGENTS.md`. Claude Code
+can load them through an `@AGENTS.md` line in `CLAUDE.md`. Keep the workflow
+file outside plugin caches so upgrades leave the active rules in place.
+`use-workflow.sh` requires a usable origin for repository settings. Only
+pass `--global` when you intend to change the default for all repositories.
 
 ### Needs
 
@@ -102,7 +116,11 @@ working while it is behind. To catch up:
 1. `skills/rig/scripts/whats-new.sh rig --since <KNOWN_RIG>`
 2. Update the references, the version line in `SKILL.md` and `KNOWN_*`.
 3. Run `tests/test.sh`, which needs `rig` and `jq` on your PATH.
-4. Raise `version` in `.claude-plugin/plugin.json`.
+4. Raise `version` in both `.claude-plugin/plugin.json` and
+   `.codex-plugin/plugin.json`. Both clients use the shared
+   [marketplace](.claude-plugin/marketplace.json).
+5. With both CLIs installed, run `tests/plugins.sh` to install both plugins
+   in temporary homes and inspect a separate Git repository offline.
 
 `evals/` holds the test prompts, in the format `claude plugin eval` reads. It
 sits outside the skill so that an agent does not see the tests while using it.

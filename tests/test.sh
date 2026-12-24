@@ -15,6 +15,33 @@ code() { "$@" > "$tmp/out" 2>&1; echo $?; }
 
 for f in "$s"/*.sh; do ok "syntax $(basename "$f")" 0 "$(code bash -n "$f")"; done
 
+# Both plugin manifests ship the same skill and release.
+ok "plugin identity" 0 "$(code jq -es '.[0].name == "rig" and .[0].version != null and
+  .[0].name == .[1].name and .[0].version == .[1].version and .[1].skills == "./skills"'   "$root/.claude-plugin/plugin.json" "$root/.codex-plugin/plugin.json")"
+
+# A standalone ZIP import can lose executable bits. Run from a different repo.
+imported="$tmp/imported skills/rig"
+mkdir -p "$imported"
+cp -R "$k/." "$imported/"
+chmod -x "$imported"/scripts/*.sh "$imported/assets/pre-push"
+(
+  export HOME="$tmp/import home"
+  mkdir -p "$HOME"
+  git init -q -b main "$tmp/import repo" && cd "$tmp/import repo" || exit 1
+  git commit -q --allow-empty -m init || exit 1
+  apply_import() { bash "$imported/scripts/use-workflow.sh" "$imported/assets/gated.json" --apply "$@"; }
+  ok "no implicit global" 1 "$(code apply_import)"
+  ok "missing origin wrote nothing" no "$([ -e "$HOME/.rig/config.json" ] && echo yes || echo no)"
+  ok "explicit global" 0 "$(code apply_import --global)"
+  git remote add origin https://user:secret@example.com/org/import.git
+  ok "imported apply" 0 "$(code apply_import)"
+  ok "imported key" "$imported/assets/gated.json" "$(jq -r '.repos["example.com/org/import"].workflow' "$HOME/.rig/config.json")"
+  ok "offline import" 0 "$(code bash "$imported/scripts/snapshot.sh" --offline)"
+  ok "origin credentials hidden" 0 "$(grep -c secret "$tmp/out")"
+  ok "imported workflow" 1 "$(grep -c '^workflow  gated v1' "$tmp/out")"
+  exit "$fail"
+) || fail=1
+
 # The template loads, and every move in it can be taken.
 ok "asset try" 0 "$(code rig workflow try "$k/assets/gated.json")"
 
@@ -59,11 +86,13 @@ ok "prove shows the cap" 1 "$(grep -c 'REFUSED cap-reached' "$tmp/out")"
 
 # The push guard binds agents, not people, unless it is told to.
 git init -q --bare "$tmp/o.git"; git remote set-url --push origin "$tmp/o.git"
-cp "$k/assets/pre-push" .git/hooks/pre-push
+install -m 755 "$imported/assets/pre-push" .git/hooks/pre-push
 person="env -u CLAUDECODE -u CODEX_THREAD_ID -u RIG_ACTOR" agent="env RIG_ACTOR=codex"
 ok "guard: agent, verified" 0 "$(code $agent git push -q origin task/t)"
 git commit -q --allow-empty -m three
 ok "guard: agent, unverified" 1 "$(code $agent git push -q origin task/t)"
+ok "guard: Codex" 1 "$(code $person CODEX_THREAD_ID=test git push -q origin task/t)"
+ok "guard: Claude" 1 "$(code $person CLAUDECODE=1 git push -q origin task/t)"
 ok "guard: person, unverified" 0 "$(code $person git push -q origin task/t)"
 ok "guard: agent, to main" 1 "$(code $agent git push -q origin task/t:main)"
 git switch -qc feature

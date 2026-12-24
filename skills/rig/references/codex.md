@@ -1,20 +1,26 @@
 # rig inside Codex
 
-Tested with Codex CLI 0.180 on Linux. Only for sessions running in Codex; in other
-agents skip this file.
+## Working within the active permissions
 
-## "read-only file system" from rig
+Check the session's permissions. Workspace write access can still exclude
+`.git` (rig writes logs and refs there), `~/.rig` (workflow configuration)
+and the network. For local inspection, use `snapshot.sh --offline`, `rig next`
+and `rig task situation <task> --offline`. Unknown latest versions mean the
+release check was skipped or unavailable.
 
-rig keeps its log in `.git/rig` and `.git/refs/rig`. Codex's default sandbox makes
-`.git` read-only, so every rig command that writes exits 2, and `git commit` fails
-too. Reads such as `rig next` and `rig task list` still work. The sandbox also has
-no network, so `whats-new.sh`, `docs.sh`, installs and `rig pr` fail, and the
-snapshot shows "latest unknown".
+When access blocks a requested operation, use the host's approval mechanism
+for the specific command if available. A sandbox denial is separate from a
+workflow refusal. Never retry a failed gate with elevated permissions.
+If access remains blocked, report the pending action and continue independent
+checks. For linked worktrees, locate the shared Git directory with
+`git rev-parse --git-common-dir`.
 
-For one command, ask to run it outside the sandbox. For regular use, offer the user
-this permission profile for `~/.codex/config.toml`. It widens what Codex may write,
-so it is theirs to add: show it, say what it opens, and don't edit that file unless
-they agree.
+## Optional persistent permissions
+
+The following example was tested with Codex CLI 0.180 on Linux. It widens
+permissions across projects, including Git metadata and network access.
+Offer it only for recurring setup requests. Explain its scope and get the
+user's agreement before changing `~/.codex/config.toml`.
 
 ```toml
 default_permissions = "rig"
