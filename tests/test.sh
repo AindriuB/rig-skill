@@ -28,6 +28,7 @@ chmod -x "$imported"/scripts/*.sh "$imported/assets/pre-push"
   export HOME="$tmp/import home"
   mkdir -p "$HOME"
   git init -q -b main "$tmp/import repo" && cd "$tmp/import repo" || exit 1
+  git config user.name test; git config user.email test@example.com
   git commit -q --allow-empty -m init || exit 1
   apply_import() { bash "$imported/scripts/use-workflow.sh" "$imported/assets/gated.json" --apply "$@"; }
   ok "no implicit global" 1 "$(code apply_import)"
@@ -45,7 +46,7 @@ chmod -x "$imported"/scripts/*.sh "$imported/assets/pre-push"
   git remote set-url origin https://example.com/org/ambiguous@path.git
   ok "reject ambiguous origin" 1 "$(code apply_import)"
   exit "$fail"
-) || fail=1
+) || { echo "FAIL  import"; fail=1; }
 
 # The template loads, and every move in it can be taken.
 ok "asset try" 0 "$(code rig workflow try "$k/assets/gated.json")"
