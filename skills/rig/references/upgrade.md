@@ -115,9 +115,14 @@ Afterwards a finding's `status`, a task's `updated`, `openFindings` and
 `openBlocking` can differ, because an event that only amends a closed finding no
 longer changes its status.
 
-0.11.1 changes only rig-relay, so a server on 0.11.0 can stay there. It fixes
-clones that share an OIDC login: replace the binary and restart every relay on
-the machine, because an older one still running does not take turns.
+0.11.1 and 0.11.2 change only rig-relay, so a server on 0.11.0 can stay there:
+
+- 0.11.1 fixes clones that share an OIDC login. Replace the binary and restart
+  every relay on the machine, because an older one still running does not take
+  turns.
+- 0.11.2 cuts the relay's CPU use: it runs rig only when the repository or its
+  rig config changes, and every five minutes. With `--workflow-checks`, a change
+  in a large repository can take up to five minutes to show.
 
 ## Upgrade a workflow
 
@@ -132,8 +137,8 @@ the machine, because an older one still running does not take turns.
    old workflow first, with the user's agreement.
 5. `scripts/use-workflow.sh NEW --apply`. The old entry is in
    `~/.rig/config.json.bak`.
-6. Restart what read the old file at its start: `rig-relay install --repo .`
-   (it sends the definition once per start), and any hook runner.
+6. Restart what read the old file at its start: any hook runner, and a relay
+   before 0.11.2 (`rig-relay install --repo .`). Newer relays notice the change.
 
 Watch for:
 
