@@ -96,6 +96,16 @@ rig-hq stops showing workflow checks for the task.
 New commands are in `operate.md`: token usage, how a finding was closed, and
 `rig eval stats`.
 
+## Moving from 1.5 to 1.6
+
+Nothing to do: no command, flag, JSON field or workflow key changed.
+
+- `rig next` is much faster in a repository with many open tasks.
+- After a write to a repository's tasks, rig leaves a small file in
+  `~/.rig/repos` with the path of its git directory. It stays on the machine,
+  nothing in rig reads it, and deleting the folder is safe. Where `~/.rig` is
+  not writable, as in a sandbox, rig skips it silently.
+
 ## Moving rig-hq from 0.9 to 0.10
 
 No new migration or relay field, and no `reproject`. Update rig-hq, then

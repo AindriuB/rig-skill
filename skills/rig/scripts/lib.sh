@@ -2,7 +2,7 @@
 
 # The releases this skill's notes were checked against. Anything newer is
 # unknown to the notes: read it with whats-new.sh. Bump these with the notes.
-KNOWN_RIG=1.5.0
+KNOWN_RIG=1.6.0
 KNOWN_HQ=0.11.2
 KNOWN_UI=0.3.1
 
