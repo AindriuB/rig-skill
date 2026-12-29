@@ -116,7 +116,7 @@ Needs Docker, or Postgres and the binary.
 curl -fsSLO https://raw.githubusercontent.com/AindriuB/rig-hq/main/compose.yaml
 cat > .env <<EOF
 RIGHQ_DB_PASSWORD=$(openssl rand -hex 24)
-RIGHQ_VERSION=0.11.1
+RIGHQ_VERSION=0.11.2
 RIGHQ_PUBLIC_URL=https://hq.example.com
 EOF
 chmod 600 .env
