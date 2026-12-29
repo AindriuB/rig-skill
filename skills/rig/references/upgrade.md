@@ -57,6 +57,30 @@ What newer versions let a workflow replace:
 | 0.10 | `"when": "linked"` on a hook | a hook that fails on unlinked tasks |
 | 0.8 | `"mode": "queued"` | an inline hook that must not lose events |
 
+## Moving from 1.2 to 1.4
+
+- **1.3** replaces comma splitting for list and path fields. Audit scripts
+  and use repeated flags or JSON arrays. Existing stored values stay intact.
+  Check task creation retries and duplicate slugs. See `operate.md` for
+  waiting on a commit with the `wait-commit` feature.
+- Review `rig config list --show-origin` locally. An exact repo key wins,
+  then the first case-insensitive match in byte order. Previously inactive
+  tracker or push rules may apply. An ambiguous origin with a literal `@`
+  after the host or a `?` in its key has no usable key. Correct the URL and
+  review old sections before applying a workflow. Check validation warnings
+  for moves into SHA-bound states without a SHA and audit every rework route
+  for a counted transition.
+- **1.4** adds optional `specField` and `criteriaField` stage checks. Older
+  readers reject the whole file. Upgrade every reader first and populate
+  the required task fields before enabling the gates. Existing records may
+  require a fresh evaluation. See `workflow.md` for the opt-in configuration.
+
+## Moving rig-hq from 0.9 to 0.10
+
+No new migration or relay field, and no `reproject`. Update rig-hq, then
+rig-ui. 0.10.0 adds `/v1/flow` and task status; 0.10.1 changes the shape of
+`/v1/workflows`. See `hq.md`, "Flow page and task status".
+
 ## Upgrade a workflow
 
 1. Find the file: the snapshot's `workflow` line. Copy it to a new name; the

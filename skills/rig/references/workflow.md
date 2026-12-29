@@ -86,6 +86,48 @@ To prove a merge landed, gate `merged` with
 `{"command": ["rig","task","landed","{slug}","--sha","{sha}","--online"]}`.
 Without `--online` it refuses every squash merge.
 
+## Require a spec revision and criteria (1.4+)
+
+Check `rig features` for `eval-requirements` on every reader, including CI.
+Keep the default template compatible with older clients. To opt in, merge
+these entries into the workflow and add `acceptance` to the required stages
+of each applicable `evals` gate.
+
+```json
+{
+  "fields": {
+    "specRev": {"type": "string"},
+    "requiredCriteria": {"type": "list"}
+  },
+  "evals": {
+    "acceptance": {
+      "actors": ["acceptance"], "verdicts": ["pass", "fail"], "pass": ["pass"],
+      "specField": "specRev", "criteriaField": "requiredCriteria"
+    }
+  }
+}
+```
+
+Either key works alone. Use an immutable revision and a nonempty list of
+unique, nonblank IDs without `=`. Keep these fields under the requirements
+owner's control, including any tracker mapping. An example for a task with
+two requirements, after checking the actual revision and running both checks:
+
+```bash
+rig task set T --field specRev=rev7 --field 'requiredCriteria=["AC1","AC2"]'
+# Only record the following if both checks passed on this exact commit.
+rig eval add T --stage acceptance --actor acceptance --sha "$sha" --spec rev7 \
+  --verdict pass --criterion AC1=pass --criterion AC2=pass
+```
+
+The latest record at head must match the current revision byte for byte and
+cover exactly the required IDs, each with a passing verdict. `criteriaField`
+includes the `criteria` check. A requirements edit alone leaves a `shaBound`
+state unchanged. Repeat the gate before opening a PR and before handoff.
+Use `rig workflow explain F` to inspect the fields. To verify the report
+behind an evidence reference, add a trusted `command` gate alongside `evals`
+(`scripts/docs.sh workflows 'checking the report behind a record'`).
+
 ## Holding agents to it
 
 A workflow refuses moves inside rig. An agent that skips rig and runs
@@ -111,7 +153,10 @@ A workflow refuses moves inside rig. An agent that skips rig and runs
   `git rev-parse --git-path hooks/pre-push`. Preserve existing hooks. For a new
   hook, use `install -m 755 "$skill/assets/pre-push" "$hook"` with the resolved
   destination so Git can run it even after a ZIP import.
-- `rig push` hides the hook's message and prints only "push rejected".
+- Since 1.3, `rig push` usually shows the hook refusal. It can suppress
+  details for sensitive origin URLs. Check the hook locally before retrying.
+  The sample hook checks state and commit only. It cannot detect a change
+  to task requirements while the branch head stays the same.
 - rig records what it is told. It catches stale results, not an agent that claims
   a pass; the tests as a required CI check close that.
 - An agent using the user's own GitHub login can merge as them. Only a separate

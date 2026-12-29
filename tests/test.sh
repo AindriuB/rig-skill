@@ -28,6 +28,7 @@ chmod -x "$imported"/scripts/*.sh "$imported/assets/pre-push"
   export HOME="$tmp/import home"
   mkdir -p "$HOME"
   git init -q -b main "$tmp/import repo" && cd "$tmp/import repo" || exit 1
+  git config user.name test; git config user.email test@example.com
   git commit -q --allow-empty -m init || exit 1
   apply_import() { bash "$imported/scripts/use-workflow.sh" "$imported/assets/gated.json" --apply "$@"; }
   ok "no implicit global" 1 "$(code apply_import)"
@@ -39,14 +40,19 @@ chmod -x "$imported"/scripts/*.sh "$imported/assets/pre-push"
   ok "offline import" 0 "$(code bash "$imported/scripts/snapshot.sh" --offline)"
   ok "origin credentials hidden" 0 "$(grep -c secret "$tmp/out")"
   ok "imported workflow" 1 "$(grep -c '^workflow  gated v1' "$tmp/out")"
+  git remote set-url origin https://example.com/Org/Import.git
+  ok "reuse case variant" 0 "$(code apply_import)"
+  ok "no shadow section" 1 "$(jq '.repos | length' "$HOME/.rig/config.json")"
+  git remote set-url origin https://example.com/org/ambiguous@path.git
+  ok "reject ambiguous origin" 1 "$(code apply_import)"
   exit "$fail"
-) || fail=1
+) || { echo "FAIL  import"; fail=1; }
 
 # The template loads, and every move in it can be taken.
 ok "asset try" 0 "$(code rig workflow try "$k/assets/gated.json")"
 
 # The repo key matches the one rig itself prints.
-for u in git@github.com:Acme/demo.git https://u:p@GitLab.com/a/b/c.git/ ssh://git@h.example:2222/x/y /srv/demo.git; do
+for u in git@github.com:Acme/demo.git https://u:p@GitLab.com/a/b/c.git/ https://example.com/a%40b/demo.git https://example.com/org/repo.git?x=1 ssh://git@h.example:2222/x/y /srv/demo.git; do
   git remote remove origin 2>/dev/null; git remote add origin "$u"; n=$((${n:-0}+1))
   want=$(rig init --template minimal --out "$tmp/m$n.json" --json | jq -r '.next[0]' | sed -n 's/^add "repos": {"\([^"]*\)".*/\1/p')
   got=$("$s/use-workflow.sh" "$k/assets/gated.json" | sed -n 's/.*repos\["\(.*\)"\].*/\1/p')
@@ -83,6 +89,36 @@ ok "prove" 0 "$(code "$s/prove.sh" "$k/assets/gated.json")"
 ok "prove shows the refusal" 1 "$(grep -c 'REFUSED evals: evidence-missing (tests, review)' "$tmp/out")"
 ok "prove shows the lapse" 1 "$(grep -c 'counts as rework again' "$tmp/out")"
 ok "prove shows the cap" 1 "$(grep -c 'REFUSED cap-reached' "$tmp/out")"
+
+# Opt into 1.4 requirements in a separate workflow. Changing only the
+# requirements leaves the head unchanged but must block the next gated move.
+jq '.fields.specRev = {"type":"string"} |
+  .evals.tests += {"specField":"specRev","criteriaField":"acceptance"}' \
+  "$k/assets/gated.json" > "$tmp/bound.json"
+ok "prove bound evals" 0 "$(code "$s/prove.sh" "$tmp/bound.json")"
+(
+  export RIG_WORKFLOW="$tmp/bound.json"
+  git init -q -b main "$tmp/bound" && cd "$tmp/bound" || exit 1
+  git config user.name test; git config user.email test@example.com
+  git commit -q --allow-empty -m base; git switch -qc task/bound
+  sha=$(git rev-parse HEAD)
+  rig task new --slug bound --title Bound --field specRev=rev7 --field 'acceptance=["AC1","AC2"]' >/dev/null || exit 1
+  rig task move bound implementing >/dev/null || exit 1
+  rig task move bound in_review --sha "$sha" >/dev/null || exit 1
+  rig eval add bound --stage review --actor code-reviewer --verdict approve --sha "$sha" >/dev/null || exit 1
+  record_tests() { rig eval add bound --stage tests --actor tester --verdict pass --sha "$sha" --criterion AC1=pass "$@" >/dev/null; }
+  record_tests --spec rev6 || exit 1
+  rig task move bound verified --sha "$sha" --json > "$tmp/refusal.json" 2> "$tmp/refusal.err"
+  ok "wrong spec and incomplete criteria" 1 "$?"
+  ok "both faults reported" 0 "$(code jq -e 'any(.error.gates[].evidence[]?.details; .spec.expected == "rev7" and .criteria.missing == ["AC2"])' "$tmp/refusal.json")"
+  record_tests --spec rev7 --criterion AC2=pass || exit 1
+  ok "exact requirements pass" 0 "$(code rig task move bound verified --sha "$sha")"
+  rig task set bound --field specRev=rev8 >/dev/null || exit 1
+  rig task situation bound --offline > "$tmp/situation.json" || exit 1
+  ok "situation explains spec mismatch" 0 "$(code jq -e 'any(.evals[]; .stage == "tests" and .reason and .details.spec.expected == "rev8")' "$tmp/situation.json")"
+  ok "changed spec blocks PR on same SHA" 1 "$(code rig task move bound pr_open --pr 1)"
+  exit "$fail"
+) || { echo "FAIL  bound evals"; fail=1; }
 
 # The push guard binds agents, not people, unless it is told to.
 git init -q --bare "$tmp/o.git"; git remote set-url --push origin "$tmp/o.git"

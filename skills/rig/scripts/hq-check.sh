@@ -19,6 +19,7 @@ get() {
     curl -sS --max-time 10 -H @- "$server$1" 2>&1
 }
 key=$(bash "$here/repo-key.sh") || { echo "cannot determine repository key" >&2; exit 2; }
+[ -n "$key" ] || { echo "no usable repository key for origin"; exit 2; }
 me=$(get "/v1/me?repo=$key")
 state=$(printf '%s' "$me" | jq -r '.repo.state // .detail // "unknown"' 2>/dev/null) || { echo "no answer from $server: $me"; exit 2; }
 echo "server $server, repo $key: $state"

@@ -9,8 +9,10 @@ With it, your agent can:
 
 - install rig and whichever companions the job needs;
 - write a workflow, check it, put it in use and show that its gates refuse;
-- run tasks: claims, evals, findings, pull requests, and what to do when a move
-  is refused;
+- wait for CI by commit on GitHub or GitLab with rig 1.3 or later;
+- require a specific spec revision and an exact set of passing acceptance
+  criteria with rig 1.4 or later;
+- run tasks, record evals and findings, and diagnose refused moves;
 - send a clone's events to rig-hq, or set the server up;
 - tell you what is new since your version, update it, and modernise a workflow
   without stranding tasks in flight.
@@ -111,11 +113,13 @@ people: you can still push and open pull requests as you like.
 The notes were checked against the versions at the top of
 `skills/rig/scripts/lib.sh`. When a release goes past them, `snapshot.sh` says
 so and the agent reads the difference with `whats-new.sh`, so the skill keeps
-working while it is behind. To catch up:
+working while it is behind. Every rig, rig-hq and rig-ui release updates the
+skill as a step of its own `docs/release.md`. To catch up:
 
-1. `skills/rig/scripts/whats-new.sh rig --since <KNOWN_RIG>`
+1. `skills/rig/scripts/whats-new.sh rig --since <KNOWN_RIG>`, or `hq` with
+   `<KNOWN_HQ>` and `ui` with `<KNOWN_UI>`.
 2. Update the references, the version line in `SKILL.md` and `KNOWN_*`.
-3. Run `tests/test.sh`, which needs `rig` and `jq` on your PATH.
+3. Run `tests/test.sh`, which needs `rig` 1.4+ and `jq` on your PATH.
 4. Raise `version` in both `.claude-plugin/plugin.json` and
    `.codex-plugin/plugin.json`. Both clients use the shared
    [marketplace](.claude-plugin/marketplace.json).

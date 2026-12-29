@@ -5,7 +5,7 @@ rig (events in the clone) -> rig-relay (one service per clone) -> rig-hq (+ Post
 ```
 
 Contents: is it needed · join a clone · no service manager · states ·
-run the server · dashboard and OIDC
+run the server · dashboard and OIDC · Flow page and task status
 
 ## Is it needed?
 
@@ -116,7 +116,7 @@ Needs Docker, or Postgres and the binary.
 curl -fsSLO https://raw.githubusercontent.com/AindriuB/rig-hq/main/compose.yaml
 cat > .env <<EOF
 RIGHQ_DB_PASSWORD=$(openssl rand -hex 24)
-RIGHQ_VERSION=0.9.0
+RIGHQ_VERSION=0.10.1
 RIGHQ_PUBLIC_URL=https://hq.example.com
 EOF
 chmod 600 .env
@@ -158,3 +158,23 @@ No scopes are sent by default. The UI container needs `OIDC_ISSUER`,
 `OIDC_CLIENT_ID`, `PUBLIC_URL` and `RIGHQ_URL`, and the redirect URI
 `$PUBLIC_URL/auth/callback` registered with the issuer. Details:
 `scripts/docs.sh -r rig-ui README docker`.
+
+## Flow page and task status (rig-hq 0.10+, rig-ui 0.3+)
+
+rig-ui's `/flow` page shows what needs the viewer, what is stuck and who
+carries the work; `/tasks?view=list` is the filtered list behind it. Both need
+rig-hq 0.10.0 or later, so update the server before rig-ui.
+
+- Over the API: `GET /v1/flow`, and `GET /v1/tasks` with `status` (`yours`,
+  `stuck`, `unassessed`, `on_track`), `reason`, `waiting_on`, `workflow` or
+  `with_status=true`.
+- **Most tasks `unassessed`?** The relays are not sending workflow checks.
+  They need `rig-relay run --workflow-checks`, and `rig-relay install` neither
+  sets nor accepts that flag. With the user's agreement, add it to the
+  arguments in the service file (the systemd unit's `ExecStart`, or
+  `ProgramArguments` in the LaunchAgent plist) and reload the service. Running
+  `install` again rewrites the file, so add it again after each repair or
+  update. A report expires after 90 seconds.
+- Since 0.10.1 `GET /v1/workflows` returns one item per workflow name **and
+  version**, with counts for that version only. A script that expects one item
+  per name must pick a version.
