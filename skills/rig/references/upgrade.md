@@ -81,6 +81,19 @@ No new migration or relay field, and no `reproject`. Update rig-hq, then
 rig-ui. 0.10.0 adds `/v1/flow` and task status; 0.10.1 changes the shape of
 `/v1/workflows`. See `hq.md`, "Flow page and task status".
 
+## Moving rig-hq from 0.10 to 0.11
+
+No new migration, endpoint or command. Go in this order:
+
+1. Update rig-hq on every instance.
+2. Run `rig-hq admin reproject` once. It resets each task's `ingestedAt`.
+3. Only then let any rig record token usage. An older rig-hq counts usage
+   events as skipped and hides workflow checks and review requests for that task.
+
+Afterwards a finding's `status`, a task's `updated`, `openFindings` and
+`openBlocking` can differ, because an event that only amends a closed finding no
+longer changes its status.
+
 ## Upgrade a workflow
 
 1. Find the file: the snapshot's `workflow` line. Copy it to a new name; the

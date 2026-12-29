@@ -60,7 +60,7 @@ rig's docs run to about 290 KB. These get the same answers for far less:
 - **Branch on exit codes:** 0 done, 1 refused with nothing written, 2 error.
   With `--json`, a failure prints `{"error":{"code",...}}`.
 
-These notes were checked against rig 1.4.0, rig-hq and rig-relay 0.10.1 and
+These notes were checked against rig 1.4.0, rig-hq and rig-relay 0.11.0 and
 rig-ui 0.3.1. If the snapshot reports something newer, run `whats-new.sh` for
 that component before relying on them.
 
