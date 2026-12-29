@@ -60,7 +60,7 @@ rig's docs run to about 290 KB. These get the same answers for far less:
 - **Branch on exit codes:** 0 done, 1 refused with nothing written, 2 error.
   With `--json`, a failure prints `{"error":{"code",...}}`.
 
-These notes were checked against rig 1.5.0, rig-hq and rig-relay 0.11.2 and
+These notes were checked against rig 1.6.0, rig-hq and rig-relay 0.11.2 and
 rig-ui 0.3.1. If the snapshot reports something newer, run `whats-new.sh` for
 that component before relying on them.
 
@@ -73,7 +73,7 @@ waiting for CI by commit, `eval-requirements` before adding `specField` or
 
 - **It is `rig-relay install`, not `rig relay install`.** rig-hq's docs, its
   invites and the relay's own `next_action` print `rig relay ...`, but rig
-  1.5.0 has no such command and exits 2. Translate it when you pass it on.
+  1.6.0 has no such command and exits 2. Translate it when you pass it on.
 - **rig never reads a workflow from the repository**, and `rig config set
   workflow` is refused. `scripts/use-workflow.sh FILE --apply` writes the entry
   in `~/.rig/config.json`.
