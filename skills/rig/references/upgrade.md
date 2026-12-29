@@ -28,6 +28,10 @@ has tags only. rig-crew has no releases; `@latest` follows its main branch.
 - **Server before relays.** A newer relay sends fields an older server rejects,
   and events stop.
 - A running service keeps its old binary until it is restarted.
+- On macOS, unload and reload the relay's LaunchAgent (`launchctl bootout`, then
+  `bootstrap`, or `install` again) after replacing the binary. After
+  `kickstart -k` macOS can kill the first start with a code-signing error, and
+  launchd starts it again seconds later.
 - `rig update` updates rig only.
 - `rig update` exits 1 for `--check` when an update exists; that is not an error.
 - If the directory is not writable, or before 0.5.2 (unsigned), reinstall as in
@@ -110,6 +114,10 @@ No new migration, endpoint or command. Go in this order:
 Afterwards a finding's `status`, a task's `updated`, `openFindings` and
 `openBlocking` can differ, because an event that only amends a closed finding no
 longer changes its status.
+
+0.11.1 changes only rig-relay, so a server on 0.11.0 can stay there. It fixes
+clones that share an OIDC login: replace the binary and restart every relay on
+the machine, because an older one still running does not take turns.
 
 ## Upgrade a workflow
 
