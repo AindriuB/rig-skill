@@ -14,6 +14,7 @@ shell, after the event is written. A failure never undoes the write.
 
 - `on`: `transition`, `enter:<state>`, `leave:<state>`, `final`,
   `kind:<kind>` or `kind:*`. `stopped` is not `final`, so cleanup lists both.
+  `kind:usage` needs rig 1.5; an older rig refuses the whole workflow file.
 - The program gets JSON on stdin: `{format, event, task, effective}`.
 - It does **not** get rig's environment. `GH_TOKEN`, cloud keys and
   `SSH_AUTH_SOCK` are dropped unless listed in `env`.

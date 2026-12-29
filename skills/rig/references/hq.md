@@ -184,4 +184,6 @@ rig-hq 0.10.0 or later, so update the server before rig-ui.
   per name must pick a version.
 - Since 0.11.0 `GET /v1/tasks/{id}` can also return `task.usage` (tokens spent,
   not summed or priced), `task.external.seenParents` and
-  `findings[].resolution`. rig 1.4.0 cannot record usage yet.
+  `findings[].resolution`. rig 1.5 records usage with `rig task usage`. Upgrade
+  rig-hq and run its `reproject` first, then every rig, and only then record:
+  `upgrade.md`, "Moving from 1.4 to 1.5".
