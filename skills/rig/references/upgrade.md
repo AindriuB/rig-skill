@@ -75,6 +75,23 @@ What newer versions let a workflow replace:
   the required task fields before enabling the gates. Existing records may
   require a fresh evaluation. See `workflow.md` for the opt-in configuration.
 
+## Moving from 1.4 to 1.5
+
+Upgrading rig alone is safe: nothing records usage by itself, and no workflow
+needs a change. Before anyone runs `rig task usage`, go in this order:
+
+1. Update rig-hq to 0.11 and run its `reproject` (below), if there is one.
+2. Update every rig that shares the task logs: other machines, containers, CI.
+3. Only then record usage, or add a hook on `kind:usage`.
+
+A rig before 1.5 refuses every gated move on a task that has usage ("log entries
+could not be read; upgrade rig"), and its queued hooks hold that task's log
+back. It also refuses a whole workflow file that names `kind:usage`. An older
+rig-hq stops showing workflow checks for the task.
+
+New commands are in `operate.md`: token usage, how a finding was closed, and
+`rig eval stats`.
+
 ## Moving rig-hq from 0.9 to 0.10
 
 No new migration or relay field, and no `reproject`. Update rig-hq, then

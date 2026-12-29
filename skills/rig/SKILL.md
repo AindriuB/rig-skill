@@ -32,7 +32,7 @@ Never point a persistent workflow at a temporary import or plugin cache.
 |---|---|
 | Install rig or another component | `references/install.md` |
 | Create workflows, bind evals to specs and criteria | `references/workflow.md` |
-| Run tasks: claims, evals, findings, PRs, CI by commit, refusals | `references/operate.md` |
+| Run tasks: claims, evals, findings, token usage, PRs, CI by commit, refusals | `references/operate.md` |
 | Run programs on events, link Jira/GitHub/GitLab issues | `references/hooks-trackers.md` |
 | Send events to rig-hq, run the server or dashboard | `references/hq.md` |
 | What's new, update binaries, modernise a workflow | `references/upgrade.md` |
@@ -60,19 +60,20 @@ rig's docs run to about 290 KB. These get the same answers for far less:
 - **Branch on exit codes:** 0 done, 1 refused with nothing written, 2 error.
   With `--json`, a failure prints `{"error":{"code",...}}`.
 
-These notes were checked against rig 1.4.0, rig-hq and rig-relay 0.11.0 and
+These notes were checked against rig 1.5.0, rig-hq and rig-relay 0.11.0 and
 rig-ui 0.3.1. If the snapshot reports something newer, run `whats-new.sh` for
 that component before relying on them.
 
 Use `rig features` on the target machine. Look for `wait-commit` before
-waiting for CI by commit and `eval-requirements` before adding `specField`
-or `criteriaField` to a workflow. Check CI and collaborators too.
+waiting for CI by commit, `eval-requirements` before adding `specField` or
+`criteriaField` to a workflow, and `usage` before recording tokens or adding a
+`kind:usage` hook. Check CI and collaborators too.
 
 ## Traps
 
 - **It is `rig-relay install`, not `rig relay install`.** rig-hq's docs, its
   invites and the relay's own `next_action` print `rig relay ...`, but rig
-  1.4.0 has no such command and exits 2. Translate it when you pass it on.
+  1.5.0 has no such command and exits 2. Translate it when you pass it on.
 - **rig never reads a workflow from the repository**, and `rig config set
   workflow` is refused. `scripts/use-workflow.sh FILE --apply` writes the entry
   in `~/.rig/config.json`.

@@ -68,10 +68,13 @@ from stdout alone. Keep stderr separate for the human-readable refusal.
 | `evidence-failed` | inspect the latest verdict and requirements below, fix the cause and rerun the affected check |
 | `head-moved` | the branch moved on; use its new head |
 | `sha-mismatch` | use the sha recorded at the state the gate names (`rig task situation`: `.shas`) |
-| `findings-open` | fix them, then `rig finding set <t> <f> --status fixed` |
+| `findings-open` | fix them, then `rig finding set <t> <f> --status fixed` (1.5: add `--sha` and `--reason`) |
 | `depends-waiting` | finish the tasks it names first |
 | `cap-reached` | the retry budget is spent; stop and ask the person |
 | `claim-held`, `claim-superseded` | another session owns the task; see Claims |
+
+Exit 1 with `log entries could not be read; upgrade rig` means a newer rig wrote
+this task's log, for example with usage. Upgrade this rig; don't edit the log.
 
 `no-transition` often means a new commit put a sha-bound task back in
 `onNewCommit`. `rig task situation` shows `recorded` and `effective`.
@@ -112,3 +115,47 @@ rig events --cursor mine --json       # only what is new since this cursor last 
 ```
 
 `--once <key>` makes any of these writes safe to repeat.
+
+With `finding-resolution` in `rig features` (1.5+), say how a finding was closed:
+
+```bash
+rig finding set T F --status fixed --sha "$sha" --reason "guard added"
+```
+
+`finding list` and `task show --findings` show it, and `--json` has `resolution`.
+A later call adds to it. It is a record only: no gate checks that the commit
+fixes anything. An older rig can show a reopened finding as closed.
+
+`rig task situation` also gives `head.worktree` since 1.5 (`""` when the branch
+is checked out nowhere), and `spec`, `run` and `evidence` for each eval's
+deciding record when they were recorded.
+
+## Token usage (1.5+)
+
+Before the first record, upgrade everything that reads the log, in the order in
+`upgrade.md`, "Moving from 1.4 to 1.5". Check for `usage` in `rig features`.
+
+```bash
+rig task usage T --source claude-code --model <id> --session <id> \
+  --input 1200 --output 300 --cache-read 45000
+rig task show T                       # Usage: one row per model, and a total
+```
+
+- Pass running totals, not increments. A later call with the same source,
+  session, agent and model replaces the record; equal values write nothing.
+- `--input` excludes cached tokens. Codex counts them inside its input, so
+  subtract them first.
+- Put each request's tokens in one record only. Use `--agent` for a subagent,
+  and leave its tokens out of the parent's total.
+- Take the numbers from the harness; never estimate them. Leave out a count you
+  don't know, and it shows as `-`.
+- It needs no claim, and no gate or budget reads it. rig records nothing by
+  itself and prices nothing.
+
+## What each review stage catches (1.5+)
+
+`rig eval stats` shows, for each eval stage, how many commits it rejected and
+which stages had already passed them. Narrow it with `--since`, and leave out a
+"could not judge" verdict with `--ignore <verdict>`. It counts commits, not
+defects, and "had passed" is not always a miss
+(`scripts/docs.sh workflows 'What each stage catches'`).
