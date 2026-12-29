@@ -35,6 +35,21 @@ elif [ -z "$key" ]; then
   exit 1
 fi
 cfg=$HOME/.rig/config.json
+# Since 1.3, rig reuses an existing case variant when there is no exact key.
+# Creating a second section would shadow tracker and push settings.
+. "$here/lib.sh"
+if [ -n "$key" ] && [ -f "$cfg" ] && ! ver_gt 1.3.0 "$(installed rig)"; then
+  if command -v jq >/dev/null; then
+    key=$(jq -er --arg k "$key" '(.repos // {}) |
+      if has($k) then $k else ([keys[] | select(ascii_downcase == ($k | ascii_downcase))][0] // $k) end' "$cfg") || exit 2
+  elif command -v python3 >/dev/null; then
+    key=$(python3 -c '
+import json, sys
+k = sys.argv[1]
+repos = json.load(sys.stdin).get("repos", {})
+print(k if k in repos else min((r for r in repos if r.casefold() == k.casefold()), default=k))' "$key" < "$cfg") || exit 2
+  else echo "cannot check existing repository sections without jq or python3" >&2; exit 2; fi
+fi
 if [ -n "$key" ]; then echo "entry in $cfg: repos[\"$key\"].workflow = $file"
 else echo "entry in $cfg: workflow = $file   (global default for EVERY repository)"; fi
 [ -n "$apply" ] || { echo "not written; use --apply"; exit 0; }

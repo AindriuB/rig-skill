@@ -37,6 +37,10 @@ rig hooks retry report           # after fixing the cause of a parked event
 - After 5 failed tries an event is parked, and that task's later events wait
   behind it.
 - Programs may run twice for one event; deduplicate on `RIG_HOOK_EVENT`.
+- Since 1.3, relative programs resolve from their launch directory. Upgrade
+  both host and container runners sharing a repo. A dead runner on another
+  machine can take about three minutes to replace. Check runner output for
+  skipped events from tasks under a previous workflow name.
 - Renaming a hook, or the workflow, starts its cursor again.
 - Set `maxDepth` on a queued hook that itself writes with rig, or it can loop.
 
@@ -64,6 +68,13 @@ rig tracker push fix-login --tree --dry-run   # then without --dry-run
   first, unless the user already asked for exactly that write.
 - Once linked, the tracker owns the title and body. `rig task set` is refused
   for them, and a refresh overwrites local edits.
+- Since 1.3, `task link --json` returns displaced values in `replaced`.
+  Preview refreshes after upgrading. Newly pushed fields that were never
+  sent stay editable locally. Refresh can fill an unset parent and warns
+  about conflicting parents. Lookup errors exit 2, distinct from `gone`.
+- On a repeat report, a newer tracker change can win when the task has
+  stayed put. Inspect `trackerStatus` in JSON before retrying. A moved task
+  already at the target status can emit a same-status `tracker-report` event.
 - The workflow's `tracker` key maps states to issue statuses (`report.status`),
   fields (`map`) and issue types (`push.levels`):
   `scripts/docs.sh workflows 'the .tracker. key'`.

@@ -19,7 +19,13 @@ wf() { jq -r "$@" "$RIG_WORKFLOW"; }
 git init -q . && git config user.name prove && git config user.email prove@localhost && git commit -q --allow-empty -m base || exit 2
 say() { printf '%-30s %s\n' "$1" "$2"; }
 
-rig task new --slug probe --title Probe --json > /dev/null || exit 2
+# Only the disposable task gets synthetic requirements. Seed shared fields once.
+fields=()
+while IFS= read -r field; do
+  [ -z "$field" ] || fields+=(--field "$field")
+done < <(wf '[.evals[]? | (.specField // empty | . + "=probe-rev"),
+  (.criteriaField // empty | . + "=probe")] | unique[]')
+rig task new --slug probe --title Probe ${fields[@]+"${fields[@]}"} --json > /dev/null || exit 2
 branch=$(rig task situation probe --offline | jq -r .head.branch)
 git switch -qc "${branch:-probe}" && git commit -q --allow-empty -m work
 
@@ -40,10 +46,17 @@ supply() { # REFUSAL FROM TO: reads the refusal, provides what it asks for, prin
     v=$(wf --arg s "$st" '.evals[$s].pass[0]'); extra=()
     e=$(wf --arg s "$st" '.evals[$s].actors[0]|if type=="object" then (.evidence // "") else "" end')
     [ -z "$e" ] || extra+=(--evidence "${e}probe")
-    [ "$(wf --arg s "$st" '.evals[$s].criteria // false')" != true ] || extra+=(--criterion "probe=$v")
+    if wf --arg s "$st" '.evals[$s].specField != null' | grep -qx true; then
+      extra+=(--spec probe-rev)
+    fi
+    if wf --arg s "$st" '.evals[$s] | .criteria or (.criteriaField != null)' | grep -qx true; then
+      extra+=(--criterion "probe=$v")
+    fi
     rig eval add probe --stage "$st" --verdict "$v" --actor "$a" --sha "$h" ${extra[@]+"${extra[@]}"} >/dev/null && printf '%s=%s by %s  ' "$st" "$v" "$a"
   done
   for f in $(wf --arg s "$2" --arg t "$3" '.transitions[]|select(.to==$t and ([.from]|flatten|index($s)))|.gates[]?.fieldSet // empty'); do
+    # Keep seeded eval requirements intact when fieldSet shares the move.
+    if wf --arg f "$f" 'any(.evals[]?; .specField == $f or .criteriaField == $f)' | grep -qx true; then continue; fi
     v=$(wf --arg f "$f" '.fields[$f]|if .type=="enum" then .values[0] elif .type=="int" then "1" elif .type=="bool" then "true" else "probe" end')
     rig task set probe --field "$f=$v" >/dev/null && printf 'field %s set  ' "$f"
   done

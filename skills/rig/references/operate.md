@@ -24,7 +24,15 @@ rig pr wait 42                        # 0 green, 1 red, 2 error or timeout
 
 - State names come from the workflow in use; the ones above are from
   `assets/gated.json`. `rig next` lists the moves this one allows.
-- `--sha` takes the full 40-character id, never `HEAD` or a short id.
+- Pass a full commit ID from `git rev-parse HEAD`. Since 1.3, `task move`
+  expands short IDs where possible. It may store a literal branch or tag with
+  a warning. Check stderr for unused `--sha`, `--pr` and `--reason` flags.
+- Since 1.3, a slug starting with `-` or matching any task identifier (even a
+  closed task) exits 2. Reuse the same `--once` key for retries of one creation.
+  In a bare repo, check out the default branch in a linked worktree first.
+- For `list` and `paths`, 1.3 keeps commas inside one item. Repeat `--field`
+  or pass a JSON array, e.g. `--field 'owns=["src/**","tests/**"]'`. Only
+  `tasks` still splits on commas. This also applies to findings and edits.
 - `rig task start` needs an `owns` field or a `<slug>.md` task file.
 - `rig pr open` does not push. Push first.
 - `rig pr wait` takes at least 10 s when green, and up to an hour. Run it in
@@ -34,14 +42,30 @@ rig pr wait 42                        # 0 green, 1 red, 2 error or timeout
 - `rig task drop <t> --reason ...` ends work that won't merge. It is final.
 - `rig clean` previews stale worktrees and branches; `--apply` removes them.
 
+## Wait for CI by commit (1.3+)
+
+With `wait-commit` in `rig features`, use the pushed SHA even without a PR.
+Choose the command for the forge and substitute the actual workflow and branch.
+
+```bash
+rig pr wait --commit "$sha" --workflow ci.yml --event push --branch task/fix-login  # GitHub
+rig pr wait --commit "$sha"                                                      # GitLab
+```
+
+GitHub requires the workflow name or filename. Event and branch narrow the
+match. GitLab looks up the pipeline by commit and takes no workflow. Allow up
+to three minutes for a run to appear before the usual run wait. On older rig
+use `rig pr wait --run "$run_id"` or the PR number.
+
 ## When a move is refused
 
-Exit 1, and nothing was written. With `--json`, read `.error.gates[]`:
+Exit 1, and nothing was written. With `--json`, parse `.error.gates[]`
+from stdout alone. Keep stderr separate for the human-readable refusal.
 
 | `code` | Do |
 |---|---|
 | `evidence-missing`, `evidence-stale` | run that check at the current head, then record the result |
-| `evidence-failed` | fix the cause, commit, run it again |
+| `evidence-failed` | inspect the latest verdict and requirements below, fix the cause and rerun the affected check |
 | `head-moved` | the branch moved on; use its new head |
 | `sha-mismatch` | use the sha recorded at the state the gate names (`rig task situation`: `.shas`) |
 | `findings-open` | fix them, then `rig finding set <t> <f> --status fixed` |
@@ -51,6 +75,14 @@ Exit 1, and nothing was written. With `--json`, read `.error.gates[]`:
 
 `no-transition` often means a new commit put a sha-bound task back in
 `onNewCommit`. `rig task situation` shows `recorded` and `effective`.
+
+On 1.4, inspect each failing stage’s `reason` in `rig task situation T --offline`.
+For requirements failures, read `details.spec` (expected and recorded) and
+`details.criteria` (missing, unexpected or failed IDs), also available under
+`.error.gates[].evidence[].details` on a refused move. A field fault or blank
+or repeated ID needs an authoritative correction to the task. Re-evaluate
+against the current requirements even if the commit is unchanged. See
+[workflow.md](workflow.md#require-a-spec-revision-and-criteria-14) for an example.
 
 ## Claims
 

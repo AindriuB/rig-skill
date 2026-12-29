@@ -2,9 +2,9 @@
 
 # The releases this skill's notes were checked against. Anything newer is
 # unknown to the notes: read it with whats-new.sh. Bump these with the notes.
-KNOWN_RIG=1.2.2
-KNOWN_HQ=0.9.0
-KNOWN_UI=0.2.0
+KNOWN_RIG=1.4.0
+KNOWN_HQ=0.10.1
+KNOWN_UI=0.3.1
 
 RAW=https://raw.githubusercontent.com/AindriuB
 fetch() { curl -fsSL --max-time "${2:-10}" "$1" 2>/dev/null; }
