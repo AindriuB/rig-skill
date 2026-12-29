@@ -116,7 +116,7 @@ Needs Docker, or Postgres and the binary.
 curl -fsSLO https://raw.githubusercontent.com/AindriuB/rig-hq/main/compose.yaml
 cat > .env <<EOF
 RIGHQ_DB_PASSWORD=$(openssl rand -hex 24)
-RIGHQ_VERSION=0.11.0
+RIGHQ_VERSION=0.11.1
 RIGHQ_PUBLIC_URL=https://hq.example.com
 EOF
 chmod 600 .env
@@ -175,10 +175,11 @@ rig-hq 0.10.0 or later, so update the server before rig-ui.
   `ProgramArguments` in the LaunchAgent plist) and reload the service. Running
   `install` again rewrites the file, so add it again after each repair or
   update. A report expires after 90 seconds.
-- **Clones that share an OIDC login:** up to 0.11.0, when one relay renews the
-  login the others can't, and their checks stop with only `workflow report
-  failed` in the log. Turning the flag on for several clones on one machine is
-  then unreliable. Watch each log for ten minutes before saying it works.
+- **Clones that share an OIDC login** need rig-relay 0.11.1 on every one of
+  them. In 0.11.0 and earlier, when one relay renews the login the others
+  can't, and their checks stop with only `workflow report failed` in the log.
+  Since 0.11.1 they take turns, and a failed report says why. Watch each log
+  for ten minutes before saying it works.
 - Since 0.10.1 `GET /v1/workflows` returns one item per workflow name **and
   version**, with counts for that version only. A script that expects one item
   per name must pick a version.
