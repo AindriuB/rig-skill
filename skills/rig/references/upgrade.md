@@ -22,16 +22,13 @@ has tags only. rig-crew has no releases; `@latest` follows its main branch.
 |---|---|---|
 | rig | `rig update` (signed; replaces a `go install` copy too) | `rig version`; restart any `rig hooks deliver --follow` |
 | rig-hq | back up the database, raise `RIGHQ_VERSION`, `docker compose up -d` | `rig-hq admin reproject` if the notes say so |
-| rig-relay | `go install ...@latest` or the release binary, same path | `rig-relay install --repo DIR` in each clone, to restart it |
+| rig-relay | `go install ...@latest` or the release binary, same path | follow the switch below for older services, then restart once per user |
 | rig-crew | `go install ...@latest` | run its `install` again |
 
-- **Server before relays.** A newer relay sends fields an older server rejects,
-  and events stop.
-- A running service keeps its old binary until it is restarted.
-- On macOS, unload and reload the relay's LaunchAgent (`launchctl bootout`, then
-  `bootstrap`, or `install` again) after replacing the binary. After
-  `kickstart -k` macOS can kill the first start with a code-signing error, and
-  launchd starts it again seconds later.
+- Check server compatibility before updating relays. A server that rejects
+  new fields stops receiving events.
+- After replacing a 0.12.0 binary, restart the single machine service once
+  so it picks up the new binary. Rule changes take effect without a restart.
 - `rig update` updates rig only.
 - `rig update` exits 1 for `--check` when an update exists; that is not an error.
 - If the directory is not writable, or before 0.5.2 (unsigned), reinstall as in
@@ -103,7 +100,7 @@ Nothing to do: no command, flag, JSON field or workflow key changed.
 - `rig next` is much faster in a repository with many open tasks.
 - After a write to a repository's tasks, rig leaves a small file in
   `~/.rig/repos` with the path of its git directory. It stays on the machine,
-  nothing in rig reads it, and deleting the folder is safe. Where `~/.rig` is
+  rig-relay 0.12.0 uses it to discover repos. Where `~/.rig` is
   not writable, as in a sandbox, rig skips it silently.
 
 ## Moving rig-hq from 0.9 to 0.10
@@ -133,6 +130,24 @@ longer changes its status.
 - 0.11.2 cuts the relay's CPU use: it runs rig only when the repository or its
   rig config changes, and every five minutes. With `--workflow-checks`, a change
   in a large repository can take up to five minutes to show.
+
+## Moving rig-hq from 0.11 to 0.12
+
+0.12.0 changes only the relay. A server on 0.11.0 or later can stay
+where it is. No migration or `admin reproject` is needed.
+
+1. Unset `RIGHQ_RELAY_INVITE` and run `rig-relay install`. If an old
+   service could run, install exits 1 before making changes. Save its
+   label and path. Follow the printed commands to stop it and keep it
+   disabled. Stop any senders started by hand or scripts too.
+2. Run `rig-relay install` again. It leaves old files in place. Review
+   the suggested `install --repo` commands and rules in `hq.md`. Each
+   repo resumes at its saved position. Use `install --interval 30s`
+   instead of the removed `install --timer`. Check `rig-relay status`.
+3. To go back, remove the machine service with `rig-relay uninstall`,
+   restore the old binary and re-enable the saved jobs. Follow
+   [Switch from older relays](https://github.com/AindriuB/rig-hq/blob/v0.12.0/README.md#switch-from-older-relays)
+   for the platform commands.
 
 ## Upgrade a workflow
 
