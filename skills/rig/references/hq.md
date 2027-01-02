@@ -61,7 +61,9 @@ stays local. Temporary repos need an explicit install.
   where safe. It keeps the service and event positions. An owner rule
   cannot turn the repo back on. If an unreadable folder leaves ownership
   uncertain, exit 1 lists the retained token. Retry on the old folder
-  when readable. Plain `rig-relay uninstall` removes the shared service.
+  when readable. If another repo starts using the login during uninstall,
+  the relay keeps the login and exits 1. Slow revocations can delay other
+  commands that update machine settings. Plain `rig-relay uninstall` removes the shared service.
 - A moved or copied folder stays on hold until `rig-relay new-id --repo DIR`.
   This keeps its position and leaves the original login alone. If the
   original is gone for good, stop old senders in all worktrees before
@@ -111,7 +113,7 @@ Needs Docker, or Postgres and the binary.
 curl -fsSLO https://raw.githubusercontent.com/AindriuB/rig-hq/main/compose.yaml
 cat > .env <<EOF
 RIGHQ_DB_PASSWORD=$(openssl rand -hex 24)
-RIGHQ_VERSION=0.12.0
+RIGHQ_VERSION=0.12.1
 RIGHQ_PUBLIC_URL=https://hq.example.com
 EOF
 chmod 600 .env

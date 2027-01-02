@@ -27,7 +27,7 @@ has tags only. rig-crew has no releases; `@latest` follows its main branch.
 
 - Check server compatibility before updating relays. A server that rejects
   new fields stops receiving events.
-- After replacing a 0.12.0 binary, restart the single machine service once
+- After replacing a 0.12.x relay binary, restart the single machine service once
   so it picks up the new binary. Rule changes take effect without a restart.
 - `rig update` updates rig only.
 - `rig update` exits 1 for `--check` when an update exists; that is not an error.
@@ -148,6 +148,13 @@ where it is. No migration or `admin reproject` is needed.
    restore the old binary and re-enable the saved jobs. Follow
    [Switch from older relays](https://github.com/AindriuB/rig-hq/blob/v0.12.0/README.md#switch-from-older-relays)
    for the platform commands.
+
+0.12.1 updates both HQ and the relay. From 0.12.0, upgrade HQ first to
+bound gap summaries. No database migration or `admin reproject` is required.
+Restart the shared service after replacing the relay. Large scans buffer
+roughly 4 MiB in memory and use temporary disk space for the remainder.
+On a malformed success reply, continuous runs retry with backoff and
+`--once` exits 1. Both keep the cursor until delivery is confirmed.
 
 ## Upgrade a workflow
 

@@ -34,6 +34,10 @@ rig)
     /^\[[^]]*\]: /{next}
     on && NF { if(brief && length($0)>150) print substr($0,1,147) "..."; else print }';;
 hq)
+  if ver_gt 0.12.1 "$since" && ! ver_gt 0.12.1 "$new"; then
+    echo "0.12.1 validates relay receipts, bounds gap summaries and speeds up task status pages."
+    echo "From 0.12.0, update HQ first, then replace the relay and restart the shared service. No reproject needed."
+  fi
   if ver_gt 0.12.0 "$since" && ! ver_gt 0.12.0 "$new"; then
     echo "0.12.0 switches to one relay service per user on a machine."
     echo "Servers on 0.11.0 or later need no migration or reproject for 0.12.0."
