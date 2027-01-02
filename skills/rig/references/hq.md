@@ -1,7 +1,7 @@
 # Event flow to rig-hq
 
 ```text
-rig (events in the clone) -> rig-relay (one service per clone) -> rig-hq (+ Postgres) -> rig-ui
+rig (events in the clone) -> rig-relay (one service per user on a machine) -> rig-hq (+ Postgres) -> rig-ui
 ```
 
 Contents: is it needed · join a clone · no service manager · states ·
@@ -20,65 +20,60 @@ a label for the machine. Not code. Mention it before the first sync.
 
 ## Join a clone to an existing server
 
-Needs `rig-relay` (`install.md`), an `origin` remote and an invite of the form
-`https://hq.example.com#rhqi_...` from an admin. Put the workflow in
-`~/.rig/config.json` first: the service can't see `RIG_WORKFLOW`, and would
-report `basic` to the server.
+If older relays are installed, follow the switch in `upgrade.md` first.
+For a first login in builtin mode, get an invite from an admin. Keep it
+off the command line and out of output. From the clone, run
 
 ```bash
 rig-relay install --repo . --invite - --json < invite.txt    # or paste on stdin
 rig-relay status --repo . --json                             # exit 0 = done
 ```
 
-**With no unlocked keychain** (a server, SSH, a container, or a service that must
-survive a reboot), choose file storage first. Do it in the config, because the
-`--store file` flag is not remembered and every later command would need it. The
-folder must be private: otherwise the login can't be saved, and the invite is
-used up anyway.
+The invite supplies the server and signs you in. With a saved login, use
+`rig-relay install --repo DIR --server URL --team TEAM`. The default store
+is the keychain. For a private file store use `--store file --store-file PATH`.
+Add `--review-heads` for branch observations. Set `RIGHQ_RELAY_ENVIRONMENT`
+to override the machine label.
+
+## Choose repos for the machine service
+
+`install --repo` adds an exact rule. Check the prompts for other remotes.
+Every fetch and push URL must be allowed for the destination after Git
+rewrites. A deny on any remote blocks all destinations. Set exceptions
+before allowing a whole owner.
 
 ```bash
-c=${XDG_CONFIG_HOME:-$HOME/.config}/rig-relay    # macOS: ~/Library/Application Support/rig-relay
-mkdir -p -m 700 "$c"; [ -e "$c/config.json" ] || echo '{"store":"file"}' > "$c/config.json"
+rig-relay deny github.com/acme/private
+rig-relay allow 'github.com/acme/*' --server https://hq.example.com --team tools
 ```
 
-It signs in, registers the repo with the invite's team, creates a write token
-for this clone alone, syncs history and starts a service (systemd user unit or
-LaunchAgent). The invite works once. Keep it off the command line and out of
-your output. Afterwards, more clones need only
-`rig-relay install --repo DIR`; the login is stored per user.
+The service watches `~/.rig/repos/` with rig 1.6.0+. Clear
+`RIGHQ_RELAY_INVITE` before using `rig-relay install --scan DIR` to find
+older repos. Discovery alone grants no permission. A repo without a rule
+stays local. Temporary repos need an explicit install.
 
-- On Linux, `loginctl enable-linger` keeps the service up after logout. Tell
-  the user; it is their machine's setting.
-- `--environment LABEL` names the machine in HQ. Default: the hostname.
-- Running `install` again is the repair for nearly every fault. It renews the
-  token, syncs and restarts.
-- `rig-relay uninstall --repo DIR` stops it and revokes the token.
+- `rig-relay status` reads the local snapshot. Use `status --repo DIR`
+  to check delivery. Rules in `machine.json` take effect while running.
+- On Linux the unit is `rig-relay-machine.service`. Ask before enabling
+  linger to keep it running after logout. On macOS the LaunchAgent is
+  `io.github.aindriub.rig-relay.machine`.
+- `rig-relay uninstall --repo DIR` turns off that repo and revokes tokens
+  where safe. It keeps the service and event positions. An owner rule
+  cannot turn the repo back on. If an unreadable folder leaves ownership
+  uncertain, exit 1 lists the retained token. Retry on the old folder
+  when readable. Plain `rig-relay uninstall` removes the shared service.
+- A moved or copied folder stays on hold until `rig-relay new-id --repo DIR`.
+  This keeps its position and leaves the original login alone. If the
+  original is gone for good, stop old senders in all worktrees before
+  using `rig-relay uninstall --repo OLD_DIR` to end that login.
 
 ## No service manager (containers, CI, WSL without systemd)
 
-`install` does everything up to the service, then exits 1 with
-`Failed to connect to bus`. The repo is registered and history is synced, but
-nothing keeps sending. The unit file it wrote holds the right command:
-
-```bash
-unit=$(grep -l -- "\"$(git rev-parse --show-toplevel)\"" ~/.config/systemd/user/rig-relay-*.service)
-run=~/.config/rig-relay/run-$(basename "$PWD").sh
-{ echo '#!/bin/sh'; sed -n 's/^ExecStart=/exec /p' "$unit" | sed 's/$/ "$@"/'; } > "$run"; chmod 700 "$run"
-timeout 60 "$run" --once                        # one pass, to test it
-tmux new -d -s rig-relay "$run"                 # or a supervisor, or the container's entrypoint
-```
-
-Keep the `timeout`: with the server down, `--once` retries for ever rather than
-failing. Tell the user that nothing restarts it after a reboot.
-
-Keep its `--credential svc:...` argument. Without it the relay uses the
-developer login, which cannot write, and fails with `INSUFFICIENT_SCOPE` and the
-misleading advice to log in again.
-
-`rig-relay status` also exits 1 here, because it asks systemd. Use
-`scripts/hq-check.sh` instead: it reads the tasks back from the server and says
-which are behind. Don't write a test note to prove delivery; the log is
-append-only, so it would stay in the team's feed.
+With a stored login, supervise `rig-relay serve` for all allowed repos.
+For a single foreground sender use `rig-relay run --repo DIR`. Add
+`--once` for one cycle. Confirm permission first. Foreground run needs
+no allow rule and checks deny and off settings only when `machine.json`
+supplies the server. An explicit server bypasses those checks.
 
 On Windows `install` is not supported (and does not use up the invite). An
 admin makes a write-only token instead, and the user keeps `run` alive with
@@ -98,15 +93,15 @@ rig-relay run --repo . --server https://hq.example.com
 | `ready`, `ready_empty` | 0 | nothing; `ready_empty` has no events yet |
 | `usage` | 2 | usually no server configured: this clone never joined |
 | `approval_required` | 3 | give the admin the commands in `next_action`, then `install` again |
-| `sign_in_required` | 4 | login expired after 90 days: ask for a new invite |
+| `sign_in_required` | 4 | sign in or obtain `rig.read` access |
 | `sync_failed` | 5 | server down or service stopped; read the service log |
 | `not_visible` | 6 | not registered or not synced; follow `next_action` |
-| `not_installed` | 7 | run `install` |
+| `not_installed` | 7 | check for an off, held or uninstalled repo |
 
 `next_action` says `rig relay ...`; run it as `rig-relay ...`.
 
 400 `MALFORMED_BODY` means the relay is newer than the server. Update the
-server first, always. `curl -s https://hq.example.com/healthz` shows its version.
+server if it lacks the fields the relay sends. `curl -s https://hq.example.com/healthz` shows its version.
 
 ## Run the server
 
@@ -116,7 +111,7 @@ Needs Docker, or Postgres and the binary.
 curl -fsSLO https://raw.githubusercontent.com/AindriuB/rig-hq/main/compose.yaml
 cat > .env <<EOF
 RIGHQ_DB_PASSWORD=$(openssl rand -hex 24)
-RIGHQ_VERSION=0.11.2
+RIGHQ_VERSION=0.12.0
 RIGHQ_PUBLIC_URL=https://hq.example.com
 EOF
 chmod 600 .env
@@ -168,13 +163,10 @@ rig-hq 0.10.0 or later, so update the server before rig-ui.
 - Over the API: `GET /v1/flow`, and `GET /v1/tasks` with `status` (`yours`,
   `stuck`, `unassessed`, `on_track`), `reason`, `waiting_on`, `workflow` or
   `with_status=true`.
-- **Most tasks `unassessed`?** The relays are not sending workflow checks.
-  They need `rig-relay run --workflow-checks`, and `rig-relay install` neither
-  sets nor accepts that flag. With the user's agreement, add it to the
-  arguments in the service file (the systemd unit's `ExecStart`, or
-  `ProgramArguments` in the LaunchAgent plist) and reload the service. Running
-  `install` again rewrites the file, so add it again after each repair or
-  update. A report expires after 90 seconds.
+- **Most tasks `unassessed`?** The 0.12.0 service sends workflow checks
+  by default. Check for held repos with `rig-relay status`. After
+  `new-id`, open tasks need another event before checks appear. For a
+  foreground sender use `rig-relay run --repo DIR --workflow-checks`.
 - **Clones that share an OIDC login** need rig-relay 0.11.1 on every one of
   them. In 0.11.0 and earlier, when one relay renews the login the others
   can't, and their checks stop with only `workflow report failed` in the log.

@@ -34,10 +34,19 @@ rig)
     /^\[[^]]*\]: /{next}
     on && NF { if(brief && length($0)>150) print substr($0,1,147) "..."; else print }';;
 hq)
-  echo "(rig-hq has no changelog; these are its upgrade notes. Server first, then relays.)"
+  if ver_gt 0.12.0 "$since" && ! ver_gt 0.12.0 "$new"; then
+    echo "0.12.0 switches to one relay service per user on a machine."
+    echo "Servers on 0.11.0 or later need no migration or reproject for 0.12.0."
+    echo "https://github.com/AindriuB/rig-hq/blob/v0.12.0/README.md#switch-from-older-relays"
+  fi
   fetch "$RAW/rig-hq/main/README.md" | awk -v since="$since" '
     function gt(a,b,  x,y,i){split(a,x,".");split(b,y,".");for(i=1;i<=3;i++){if(x[i]+0!=y[i]+0)return x[i]+0>y[i]+0}return 0}
-    /^## /{on=0} /^## Upgrading to [0-9]/{on=gt($4,since)} /^## Upgrading the /{on=1} on'
+    /^## /{on=0}
+    /^## Upgrading to [0-9]/{on=gt($4,since)}
+    /^## Upgrading the /{on=1}
+    # These two projection upgrades predate the relay-only releases.
+    /^## Upgrading the task projection to rig-eventlog v0\.(3|6)\.0$/{on=gt("0.11.0",since)}
+    on'
   echo "all changes: https://github.com/AindriuB/rig-hq/compare/v$since...v$new";;
 ui)
   echo "no changelog; all changes: https://github.com/AindriuB/rig-ui/compare/v$since...v$new";;
